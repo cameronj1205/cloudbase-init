@@ -51,7 +51,7 @@ class BaseMetadataService(object, metaclass=abc.ABCMeta):
         self._cache = {}
 
     @abc.abstractmethod
-    def _get_data(self, path):
+    def _get_data(self, path, headers=None):
         pass
 
     def _exec_with_retry(self, action):
@@ -68,14 +68,14 @@ class BaseMetadataService(object, metaclass=abc.ABCMeta):
                 else:
                     raise
 
-    def _get_cache_data(self, path, decode=False):
+    def _get_cache_data(self, path, decode=False, headers=None):
         """Get meta data with caching and decoding support."""
-        key = (path, decode)
+        key = (path, decode, str(headers))
         if key in self._cache:
             LOG.debug("Using cached copy of metadata: '%s'" % path)
             return self._cache[key]
         else:
-            data = self._exec_with_retry(lambda: self._get_data(path))
+            data = self._exec_with_retry(lambda: self._get_data(path, headers=headers))
             if decode:
                 data = encoding.get_as_string(data)
             self._cache[key] = data
@@ -344,10 +344,10 @@ class BaseHTTPMetadataService(BaseMetadataService):
         response.raise_for_status()
         return response.content
 
-    def _get_data(self, path):
+    def _get_data(self, path, headers=None):
         """Getting the required information using metadata service."""
         try:
-            response = self._http_request(path)
+            response = self._http_request(path, headers=headers)
         except requests.HTTPError as exc:
             if exc.response.status_code == 404:
                 raise NotExistingMetadataException(
@@ -377,7 +377,7 @@ class EmptyMetadataService(BaseMetadataService):
     def __init__(self):
         super(EmptyMetadataService, self).__init__()
 
-    def _get_data(self, path):
+    def _get_data(self, path, headers=None):
         pass
 
     def load(self):
