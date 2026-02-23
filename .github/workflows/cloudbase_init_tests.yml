@@ -5,7 +5,10 @@ env:
   TEST_RESOURCES: "https://github.com/cloudbase/cloudbase-init-test-resources"
   TEST_RESOURCES_BRANCH: "master"
 
-on: [push, pull_request]
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
 
 jobs:
   linux-unit-tests:
